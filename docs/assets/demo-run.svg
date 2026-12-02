@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
+  <title id="title">Sales pipeline demo run</title>
+  <desc id="desc">Terminal output for the committed demo dataset showing 15 input records, 8 rejected records, seven output artifacts, and successful completion.</desc>
+  <rect width="1200" height="720" fill="#0d1117" rx="14"/>
+  <circle cx="34" cy="31" r="9" fill="#ff5f57"/><circle cx="62" cy="31" r="9" fill="#febc2e"/><circle cx="90" cy="31" r="9" fill="#28c840"/>
+  <text x="120" y="37" fill="#c9d1d9" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18">sales-data-pipeline — demo run</text>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18">
+    <text x="32" y="82" fill="#7ee787">$</text><text x="54" y="82" fill="#c9d1d9">sales-pipeline data/raw/sales_orders.csv --output-dir reports/demo</text>
+    <text x="32" y="122" fill="#8b949e">INFO [run_id=20260728T180645Z-409c48] Reading sales orders from data/raw/sales_orders.csv</text>
+    <text x="32" y="157" fill="#8b949e">INFO [run_id=20260728T180645Z-409c48] Loaded 15 raw records</text>
+    <text x="32" y="192" fill="#8b949e">INFO [run_id=20260728T180645Z-409c48] Detected 1 duplicate rows</text>
+    <text x="32" y="227" fill="#f2cc60">INFO [run_id=20260728T180645Z-409c48] Validation rejected 8 records</text>
+    <text x="32" y="262" fill="#8b949e">INFO [run_id=20260728T180645Z-409c48] Reconciled order and summary totals</text>
+    <text x="32" y="297" fill="#8b949e">INFO [run_id=20260728T180645Z-409c48] Wrote cleaned_orders.csv</text>
+    <text x="32" y="332" fill="#8b949e">INFO [run_id=20260728T180645Z-409c48] Wrote rejected_orders.csv</text>
+    <text x="32" y="367" fill="#8b949e">INFO [run_id=20260728T180645Z-409c48] Wrote customer_summary.csv</text>
+    <text x="32" y="402" fill="#8b949e">INFO [run_id=20260728T180645Z-409c48] Wrote product_summary.csv</text>
+    <text x="32" y="437" fill="#8b949e">INFO [run_id=20260728T180645Z-409c48] Wrote category_summary.csv</text>
+    <text x="32" y="472" fill="#8b949e">INFO [run_id=20260728T180645Z-409c48] Wrote monthly_summary.csv</text>
+    <text x="32" y="507" fill="#8b949e">INFO [run_id=20260728T180645Z-409c48] Wrote pipeline_summary.json</text>
+    <text x="32" y="542" fill="#8b949e">INFO [run_id=20260728T180645Z-409c48] Wrote 7 output artifacts</text>
+    <text x="32" y="577" fill="#8b949e">INFO [run_id=20260728T180645Z-409c48] Pipeline processing completed successfully</text>
+    <text x="32" y="612" fill="#7ee787">INFO [run_id=20260728T180645Z-409c48] Pipeline completed successfully</text>
+    <text x="32" y="672" fill="#c9d1d9">Result: 7 accepted · 8 rejected · gross revenue 475.28 · recognized revenue 337.28</text>
+  </g>
+</svg>

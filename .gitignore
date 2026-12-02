@@ -7,9 +7,12 @@ __pycache__/
 htmlcov/
 .venv/
 venv/
+.mypy_cache/
+.coverage
 .DS_Store
 .idea/
 .vscode/
+*.log
 data/processed/*
 !data/processed/.gitkeep
 reports/*

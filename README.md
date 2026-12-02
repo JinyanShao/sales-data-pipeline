@@ -65,6 +65,14 @@ valid orders whose status is configured to recognize revenue. It includes
 zero-price orders; by default, those statuses are `completed` and `shipped`.
 When there are no qualifying orders, the value is `0.0`.
 
+The report directory is reserved for pipeline output. The pipeline creates a
+`.sales-pipeline-managed` marker and replaces only a marked directory containing
+recognized report files and an optional `.gitkeep`. It refuses unrecognized
+files, subdirectories, symbolic links, and unmarked nonempty directories.
+Existing report directories created by older versions have no marker: choose a
+new empty directory or move their contents elsewhere before the first run.
+Keep the input file outside the report directory.
+
 ## Example run
 
 Install the project and its development tools:
@@ -85,6 +93,21 @@ Run with a stricter quality gate:
 sales-pipeline data/raw/sales_orders.csv --output-dir reports --strict
 ```
 
+In strict mode, any rejected records cause exit code 1 before reports are
+published, leaving the previous report directory unchanged. By default only a
+failure message is logged. To save rejected rows, provide a new CSV path outside
+the report directory, in an existing directory:
+
+```bash
+sales-pipeline data/raw/sales_orders.csv --output-dir reports --strict --rejected-output /tmp/sales-rejected.csv
+```
+
+`--rejected-output` requires `--strict`; it writes only when records are
+rejected and refuses to replace an existing file. Failure to write diagnostics
+returns exit code 3, without publishing reports. The diagnostics filesystem
+must support hard links, which are used to publish the new file without
+overwriting an existing path.
+
 ## Example output
 
 The sample input contains 15 rows. The current demo accepts 7 rows and rejects 8 rows.
@@ -93,6 +116,7 @@ Generated files:
 
 ```text
 reports/
+├── .sales-pipeline-managed
 ├── cleaned_orders.csv
 ├── rejected_orders.csv
 ├── customer_summary.csv
@@ -125,7 +149,9 @@ Small excerpt from `pipeline_summary.json`:
 
 ## Data quality rules
 
-Invalid rows are written to `rejected_orders.csv` with one or more reasons. They are not used for revenue or summary reports.
+In non-strict runs, invalid rows are written to `rejected_orders.csv` with one
+or more reasons. In strict runs, use `--rejected-output` to save them separately.
+Rejected rows are not used for revenue or summary reports.
 
 Current checks include:
 
@@ -172,8 +198,8 @@ pytest --cov=sales_pipeline --cov-report=term-missing --cov-fail-under=85
 Run the same style checks used in CI:
 
 ```bash
-ruff check src tests
-ruff format --check src tests
+ruff check src tests scripts
+ruff format --check src tests scripts
 sales-pipeline data/raw/sales_orders.csv --output-dir /tmp/sales-reports
 ```
 
@@ -185,7 +211,7 @@ GitHub Actions installs the project with its development dependencies, runs Ruff
 
 * The pipeline is split into stages so each data decision has a narrow place to live.
 * Validation and transformation are separate because bad rows should be rejected before revenue is calculated.
-* Rejected rows are kept as an output artifact so data-quality failures can be reviewed instead of disappearing.
+* Rejected rows can be saved with reasons so data-quality failures can be reviewed.
 * Money is calculated with integer cents internally to avoid floating-point drift in report totals.
 * Reports are written as a complete directory set so a failed run does not leave a partially updated output.
 
@@ -194,6 +220,9 @@ GitHub Actions installs the project with its development dependencies, runs Ruff
 The project currently handles a single CSV input per run. It does not yet support multiple source formats, incremental loading, chunked processing, currency conversion, taxes, discounts, refunds, or partial fulfilment.
 
 This is a batch command-line pipeline, not a scheduler or dashboard. Those pieces are intentionally outside the current scope.
+
+Concurrent runs targeting the same report directory are not coordinated;
+run them sequentially or use separate directories.
 
 ## Documentation
 

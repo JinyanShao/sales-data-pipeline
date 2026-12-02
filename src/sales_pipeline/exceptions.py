@@ -17,5 +17,9 @@ class ExportError(PipelineError):
     """Raised when pipeline artifacts cannot be written."""
 
 
+class DataQualityError(PipelineError):
+    """Raised when strict mode rejects input records."""
+
+
 class ReconciliationError(PipelineError):
     """Raised when transformed orders and summary totals do not agree."""

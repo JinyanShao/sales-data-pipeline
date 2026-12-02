@@ -10,9 +10,10 @@ from uuid import uuid4
 
 from sales_pipeline.cleaning import clean_orders
 from sales_pipeline.config import PipelineConfig
+from sales_pipeline.exceptions import DataQualityError, ExportError
 from sales_pipeline.ingestion import read_orders
 from sales_pipeline.reconciliation import reconcile_summaries
-from sales_pipeline.reporting import build_pipeline_summary, write_outputs
+from sales_pipeline.reporting import build_pipeline_summary, write_outputs, write_rejected_orders
 from sales_pipeline.transformation import transform_orders
 from sales_pipeline.validation import validate_orders
 
@@ -34,7 +35,11 @@ def create_run_id(now: datetime | None = None) -> str:
 
 
 def run_pipeline(
-    config: PipelineConfig | None = None, base_dir: Path | None = None
+    config: PipelineConfig | None = None,
+    base_dir: Path | None = None,
+    *,
+    strict: bool = False,
+    rejected_output: Path | None = None,
 ) -> PipelineResult:
     """Run ingestion, validation, cleaning, transformation, and reporting."""
     settings = (config or PipelineConfig()).resolved(base_dir)
@@ -53,6 +58,19 @@ def run_pipeline(
     )
     LOGGER.info("[run_id=%s] Validation rejected %s records", run_id, validation.invalid_records)
     cleaning = clean_orders(raw_orders, validation)
+    if strict and validation.invalid_records:
+        if rejected_output is not None:
+            diagnostic_path = Path(rejected_output)
+            if not diagnostic_path.is_absolute():
+                diagnostic_path = (base_dir or Path.cwd()) / diagnostic_path
+            if diagnostic_path.resolve().is_relative_to(settings.output_dir.resolve()):
+                raise ExportError("Rejected output must be outside the report directory")
+            write_rejected_orders(cleaning.rejected, diagnostic_path)
+            LOGGER.info("[run_id=%s] Wrote rejected records to %s", run_id, diagnostic_path)
+        raise DataQualityError(f"{validation.invalid_records} rejected records")
+
+    if settings.input_path.resolve().is_relative_to(settings.output_dir.resolve()):
+        raise ExportError("Input file must be outside the report directory")
     summaries = transform_orders(cleaning.accepted, settings.revenue_statuses)
     reconcile_summaries(summaries)
     LOGGER.info("[run_id=%s] Reconciled order and summary totals", run_id)

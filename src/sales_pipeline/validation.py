@@ -88,12 +88,32 @@ def validate_orders(
     for issue, mask in issue_masks.items():
         for position in mask[mask].index:
             errors[position].append(issue)
+
+    first_valid_order_positions: dict[str, int] = {}
+    for position, order_id in data["order_id"].items():
+        if pd.isna(order_id):
+            continue
+        if errors[position]:
+            continue
+        first_valid_order_positions.setdefault(str(order_id), position)
+
+    for position, order_id in data["order_id"].items():
+        if pd.isna(order_id):
+            continue
+        first_valid_position = first_valid_order_positions.get(str(order_id))
+        if first_valid_position is not None and position > first_valid_position:
+            errors[position].append("duplicate_order_id")
+
+    duplicate_order_id_count = sum("duplicate_order_id" in row_errors for row_errors in errors)
     row_errors = tuple(tuple(row) for row in errors)
     invalid_records = sum(bool(row) for row in row_errors)
+    issue_counts = {name: int(mask.sum()) for name, mask in issue_masks.items() if mask.any()}
+    if duplicate_order_id_count:
+        issue_counts["duplicate_order_id"] = duplicate_order_id_count
     return ValidationResult(
         total_records=len(data),
         valid_records=len(data) - invalid_records,
         invalid_records=invalid_records,
-        issue_counts={name: int(mask.sum()) for name, mask in issue_masks.items() if mask.any()},
+        issue_counts=issue_counts,
         row_errors=row_errors,
     )

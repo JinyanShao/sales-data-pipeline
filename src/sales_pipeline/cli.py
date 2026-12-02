@@ -6,6 +6,7 @@ from pathlib import Path
 
 from sales_pipeline.config import PipelineConfig
 from sales_pipeline.exceptions import (
+    DataQualityError,
     ExportError,
     InputFileError,
     ReconciliationError,
@@ -24,6 +25,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--output-dir", type=Path, default=Path("reports"))
     parser.add_argument("--strict", action="store_true", help="Fail when records are rejected")
     parser.add_argument(
+        "--rejected-output", type=Path, help="Save strict-mode rejected records to a new CSV"
+    )
+    parser.add_argument(
         "--log-level",
         choices=("DEBUG", "INFO", "WARNING", "ERROR"),
         default="INFO",
@@ -32,7 +36,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.rejected_output and not args.strict:
+        parser.error("--rejected-output requires --strict")
     logging.basicConfig(
         level=getattr(logging, args.log_level),
         format="%(levelname)s %(message)s",
@@ -40,9 +47,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     run_id = create_run_id()
     try:
-        result = run_pipeline(
-            PipelineConfig(input_path=args.input_file, output_dir=args.output_dir, run_id=run_id)
+        run_pipeline(
+            PipelineConfig(input_path=args.input_file, output_dir=args.output_dir, run_id=run_id),
+            strict=args.strict,
+            rejected_output=args.rejected_output,
         )
+    except DataQualityError as exc:
+        LOGGER.error("[run_id=%s] Pipeline failed data quality checks with %s", run_id, exc)
+        return 1
     except ExportError as exc:
         LOGGER.error("[run_id=%s] Pipeline output failed: %s", run_id, exc)
         return 3
@@ -53,13 +65,6 @@ def main(argv: list[str] | None = None) -> int:
         LOGGER.error("[run_id=%s] Pipeline reconciliation failed: %s", run_id, exc)
         return 1
 
-    if args.strict and result.report["rejected_records"]:
-        LOGGER.error(
-            "[run_id=%s] Pipeline failed data quality checks with %s rejected records",
-            run_id,
-            result.report["rejected_records"],
-        )
-        return 1
     LOGGER.info("[run_id=%s] Pipeline completed successfully", run_id)
     return 0
 

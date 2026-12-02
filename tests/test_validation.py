@@ -35,6 +35,20 @@ def test_validate_orders_rejects_duplicate_order_id(valid_orders):
     assert result.invalid_records == 1
 
 
+def test_validate_orders_keeps_first_otherwise_valid_duplicate_order_id(valid_orders):
+    invalid_first = valid_orders.iloc[[0]].copy()
+    invalid_first.loc[:, "quantity"] = 0
+    valid_later = valid_orders.iloc[[0]].copy()
+    orders = pd.concat([invalid_first, valid_later], ignore_index=True)
+
+    result = validate_orders(orders)
+
+    assert result.valid_records == 1
+    assert result.invalid_records == 1
+    assert result.issue_counts == {"non_positive_quantity": 1}
+    assert result.row_errors == (("non_positive_quantity",), ())
+
+
 def test_validate_orders_rejects_invalid_date(valid_orders):
     invalid = valid_orders.iloc[[0]].copy()
     invalid.loc[:, "order_date"] = "2026-99-99"

@@ -36,6 +36,17 @@ def test_clean_orders_isolates_duplicate_rows_and_order_ids(valid_orders):
     assert len(result.rejected) == 2
     assert validation.issue_counts["duplicate_row"] == 2
     assert validation.issue_counts["duplicate_order_id"] == 2
+    assert result.rejected["rejection_reasons"].tolist() == ["duplicate_row;duplicate_order_id"] * 2
+
+
+def test_repeated_id_with_different_values_has_one_rejection_reason(valid_orders):
+    repeated = valid_orders.iloc[[0]].copy()
+    repeated["quantity"] = repeated["quantity"] + 1
+    data = pd.concat([valid_orders, repeated], ignore_index=True)
+
+    result = clean_orders(data, validate_orders(data))
+
+    assert result.rejected["rejection_reasons"].tolist() == ["duplicate_order_id"]
 
 
 def test_invalid_first_row_does_not_block_later_valid_order_id(valid_orders):
